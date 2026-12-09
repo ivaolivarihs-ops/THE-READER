@@ -491,6 +491,14 @@
           'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
       }
 
+      function toNativeImgUrl(filePath) {
+        if (!filePath) return '';
+        if (window.Capacitor && typeof window.Capacitor.convertFileSrc === 'function') {
+          return window.Capacitor.convertFileSrc(filePath);
+        }
+        return filePath;
+      }
+
       function getNativePlugin() {
         return window.Capacitor &&
           window.Capacitor.Plugins &&
@@ -770,6 +778,7 @@
         autoScroll: {
           active: false,
           speed: 90,
+          currentSpeed: 90,
           rafId: null,
           lastTs: 0,
           accum: 0
@@ -785,6 +794,8 @@
         epubBlobUrls: [],
         deleteTargetId: null,
         scrollSaveTimer: null,
+        scrollHudRafPending: false,
+        lastMirrorSave: 0,
         isRestoringScroll: false
       };
 
@@ -1093,6 +1104,8 @@
         const book = state.books.find((b) => b.id === bookId);
         if (!book) return;
         book.safUri = picked.uri;
+        book.safPersisted = Boolean(picked.persisted);
+        book.usedFallbackCopy = Boolean(picked.usedFallbackCopy);
         book.fileSize = picked.size || book.fileSize;
         await dbPutBook(book);
         showToast(`Re-linked "${book.title}" with progress preserved`, 'success');
@@ -1125,6 +1138,8 @@
               format: 'PDF',
               isSample: false,
               safUri: picked.uri,
+              safPersisted: Boolean(picked.persisted),
+              usedFallbackCopy: Boolean(picked.usedFallbackCopy),
               fileSize: picked.size || 0,
               totalPages: coverRes.pageCount || 1,
               coverUrl: generateCoverSvg(cleanTitle, sizeLabel || 'PDF EDITION', '#081224', '#020306', '#38bdf8'),
@@ -1146,6 +1161,8 @@
               format: 'EPUB',
               isSample: false,
               safUri: picked.uri,
+              safPersisted: Boolean(picked.persisted),
+              usedFallbackCopy: Boolean(picked.usedFallbackCopy),
               fileSize: picked.size || 0,
               totalPages: 1,
               coverUrl: generateCoverSvg(cleanTitle, sizeLabel || 'EPUB EDITION', '#071b18', '#020505', '#34d399'),
@@ -1381,15 +1398,17 @@
           const msg = err && err.message ? err.message : '';
           closeReader();
           if (msg.includes('PERMISSION_DENIED') || msg.includes('SESSION_EXPIRED')) {
-            showToast('File access expired. Re-link to continue where you left off.', 'error', 'Re-link', () => {
+            showToast('Storage permission expired. Tap Re-link to restore access.', 'error', 'Re-link', () => {
               state.relinkTargetBookId = book.id;
               handleImportClick();
             });
           } else if (msg.includes('FILE_NOT_FOUND')) {
-            showToast('File moved or unavailable. Re-link to restore access.', 'error', 'Re-link', () => {
+            showToast('File could not be reached at its last URI. Tap Re-link if moved.', 'error', 'Re-link', () => {
               state.relinkTargetBookId = book.id;
               handleImportClick();
             });
+          } else if (msg.includes('TRANSIENT') || msg.includes('TIMEOUT') || msg.includes('BUSY')) {
+            showToast('Storage provider is waking up. Please tap the title again.', 'error');
           } else {
             showToast('Could not open file. It may be corrupted or encrypted.', 'error');
           }
@@ -1482,7 +1501,7 @@
 
       async function renderNativeSafPdfPage(pageNum, slot, sessionId) {
         if (!state.pdfIsNativeSaf || sessionId !== state.renderSessionId || state.pdfRenderingPages.has(pageNum)) return;
-        const targetWidth = Math.min(1200, Math.max(480, Math.round((readerStrip.clientWidth || 760) * Math.min(1.75, state.zoom * (window.devicePixelRatio || 1)))));
+        const targetWidth = Math.min(960, Math.max(480, Math.round((readerStrip.clientWidth || 760) * Math.min(1.5, state.zoom * (window.devicePixelRatio || 1)))));
         const existing = state.pdfRenderedPages.get(pageNum);
         if (existing && Math.abs(existing.scale - targetWidth) < 120) return;
 
@@ -1497,7 +1516,8 @@
             slot.style.aspectRatio = `${res.width} / ${res.height}`;
           }
           const img = document.createElement('img');
-          img.src = res.dataUrl;
+          img.decoding = 'async';
+          img.src = res.filePath ? toNativeImgUrl(res.filePath) : (res.dataUrl || '');
           img.alt = `Page ${pageNum}`;
           img.className = 'w-full h-auto block select-none';
           slot.innerHTML = '';
@@ -1617,15 +1637,17 @@
         }
       }
 
-      function evictDistantPdfPages() {
-        if (state.pdfRenderedPages.size <= 10) return;
+      function evictDistantPdfPages(aggressive = false) {
+        const keepLimit = aggressive ? 4 : 6;
+        const triggerLimit = aggressive ? 4 : 8;
+        if (state.pdfRenderedPages.size <= triggerLimit) return;
         const centerY = readerScrollContainer.scrollTop + readerScrollContainer.clientHeight / 2;
         const entries = Array.from(state.pdfRenderedPages.entries()).map(([pNum, info]) => {
           const rectTop = info.slot.offsetTop + info.slot.offsetHeight / 2;
           return { pNum, dist: Math.abs(rectTop - centerY), info };
         });
         entries.sort((a, b) => b.dist - a.dist);
-        while (entries.length > 8) {
+        while (entries.length > keepLimit) {
           const far = entries.shift();
           if (far.info.canvas) {
             far.info.canvas.width = 0;
@@ -1750,9 +1772,14 @@
                 try {
                   const imgRes = await getNativePlugin().readEpubEntry({ uri: book.safUri, entryPath: imgPath, asBase64: true });
                   if (navId !== state.chapterNavId || sessionId !== state.renderSessionId) return;
-                  const dataUrl = `data:image/jpeg;base64,${imgRes.data}`;
-                  if (imgEl.tagName.toLowerCase() === 'image') imgEl.setAttribute('href', dataUrl);
-                  else imgEl.setAttribute('src', dataUrl);
+                  const imgUrl = imgRes.filePath ? toNativeImgUrl(imgRes.filePath) : (imgRes.data ? `data:image/jpeg;base64,${imgRes.data}` : '');
+                  if (imgUrl) {
+                    if (imgEl.tagName.toLowerCase() === 'image') imgEl.setAttribute('href', imgUrl);
+                    else {
+                      imgEl.setAttribute('src', imgUrl);
+                      imgEl.setAttribute('decoding', 'async');
+                    }
+                  }
                 } catch (e) {}
               } else if (state.epubZip) {
                 const imgFile = state.epubZip.file(imgPath);
@@ -1868,8 +1895,24 @@
         renderLibrary();
       }
 
-      // -------------------- PROGRESS TRACKING --------------------
-      function handleReaderScroll() {
+      // -------------------- PROGRESS TRACKING (ZERO-JANK BINARY SEARCH + THROTTLED SAVE) --------------------
+      function findVisiblePageBinarySearch(children, midY) {
+        let lo = 0;
+        let hi = children.length - 1;
+        let bestIdx = 0;
+        while (lo <= hi) {
+          const mid = (lo + hi) >> 1;
+          if (children[mid].offsetTop <= midY) {
+            bestIdx = mid;
+            lo = mid + 1;
+          } else {
+            hi = mid - 1;
+          }
+        }
+        return Number(children[bestIdx].dataset.pageNum || bestIdx + 1);
+      }
+
+      function updateReaderProgressFromScroll() {
         if (state.isRestoringScroll || !state.activeBookId) return;
         const book = state.books.find((b) => b.id === state.activeBookId);
         if (!book) return;
@@ -1884,16 +1927,9 @@
         if (state.epubSpine.length > 0) {
           currentPage = state.epubCurrentChapter + 1;
           pct = Math.round(((state.epubCurrentChapter + ratio) / Math.max(1, total)) * 100);
-        } else {
+        } else if (readerStrip.children.length > 0) {
           const midY = readerScrollContainer.scrollTop + readerScrollContainer.clientHeight * 0.35;
-          const children = readerStrip.children;
-          for (let i = 0; i < children.length; i++) {
-            if (children[i].offsetTop <= midY) {
-              currentPage = Number(children[i].dataset.pageNum || i + 1);
-            } else {
-              break;
-            }
-          }
+          currentPage = findVisiblePageBinarySearch(readerStrip.children, midY);
         }
 
         book.scrollRatio = ratio;
@@ -1908,9 +1944,23 @@
         readerPositionLabel.textContent = `${currentPage} / ${total}`;
         scrubberPages.textContent = `${currentPage}/${total}`;
 
-        saveProgressMirrorSync();
+        const now = performance.now();
+        if (now - state.lastMirrorSave >= 1500) {
+          state.lastMirrorSave = now;
+          saveProgressMirrorSync();
+        }
         clearTimeout(state.scrollSaveTimer);
-        state.scrollSaveTimer = setTimeout(() => persistActiveBookProgress(false), 400);
+        state.scrollSaveTimer = setTimeout(() => persistActiveBookProgress(false), 600);
+      }
+
+      function handleReaderScroll() {
+        if (state.isRestoringScroll || !state.activeBookId) return;
+        if (state.scrollHudRafPending) return;
+        state.scrollHudRafPending = true;
+        requestAnimationFrame(() => {
+          state.scrollHudRafPending = false;
+          updateReaderProgressFromScroll();
+        });
       }
 
       function persistActiveBookProgress(immediate) {
@@ -1918,6 +1968,7 @@
         const book = state.books.find((b) => b.id === state.activeBookId);
         if (!book) return;
         book.zoom = state.zoom;
+        state.lastMirrorSave = performance.now();
         saveProgressMirrorSync();
         if (immediate) {
           clearTimeout(state.scrollSaveTimer);
@@ -1925,17 +1976,18 @@
         dbPutBook(book);
       }
 
-      // -------------------- AUTO-SCROLL ENGINE (TOUCH-AND-HOLD SAFE) --------------------
+      // -------------------- AUTO-SCROLL ENGINE (TOUCH-AND-HOLD SAFE, INTERPOLATED) --------------------
       function startAutoScroll() {
         if (state.autoScroll.active) return;
         state.autoScroll.active = true;
         state.autoScroll.lastTs = performance.now();
+        state.autoScroll.currentSpeed = Math.min(state.autoScroll.speed, 24);
         state.autoScroll.accum = 0;
         updateAutoScrollUI();
 
         function tick(now) {
           if (!state.autoScroll.active) return;
-          const dt = Math.min(0.1, (now - state.autoScroll.lastTs) / 1000);
+          const dt = Math.min(0.05, (now - state.autoScroll.lastTs) / 1000);
           state.autoScroll.lastTs = now;
 
           const maxScroll = readerScrollContainer.scrollHeight - readerScrollContainer.clientHeight;
@@ -1945,7 +1997,8 @@
             return;
           }
 
-          state.autoScroll.accum += state.autoScroll.speed * dt;
+          state.autoScroll.currentSpeed += (state.autoScroll.speed - state.autoScroll.currentSpeed) * Math.min(1, dt * 6);
+          state.autoScroll.accum += state.autoScroll.currentSpeed * dt;
           const step = Math.floor(state.autoScroll.accum);
           if (step >= 1) {
             readerScrollContainer.scrollTop += step;
@@ -2277,6 +2330,12 @@
       if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App) {
         window.Capacitor.Plugins.App.addListener('appStateChange', ({ isActive }) => {
           if (!isActive) persistActiveBookProgress(true);
+        });
+      }
+
+      if (getNativePlugin() && typeof getNativePlugin().addListener === 'function') {
+        getNativePlugin().addListener('memoryPressure', () => {
+          evictDistantPdfPages(true);
         });
       }
 

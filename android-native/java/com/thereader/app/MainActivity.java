@@ -9,4 +9,12 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(ReaderNativePlugin.class);
         super.onCreate(savedInstanceState);
     }
+
+    @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (level >= TRIM_MEMORY_RUNNING_LOW) {
+            ReaderNativePlugin.onSystemTrimMemory(level);
+        }
+    }
 }
