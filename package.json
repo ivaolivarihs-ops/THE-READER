@@ -1,0 +1,17 @@
+{
+  "name": "the-reader",
+  "version": "1.0.0",
+  "description": "THE READER — Futuristic Manhwa & EPUB Reader",
+  "private": true,
+  "scripts": {
+    "cap:init-android": "npx cap add android && npx cap sync android",
+    "cap:sync": "npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/core": "^6.1.2"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/cli": "^6.1.2"
+  }
+}

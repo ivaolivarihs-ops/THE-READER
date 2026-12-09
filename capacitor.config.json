@@ -1,0 +1,12 @@
+{
+  "appId": "com.thereader.app",
+  "appName": "THE READER",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#000000",
+    "allowMixedContent": true
+  }
+}
