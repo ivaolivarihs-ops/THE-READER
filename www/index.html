@@ -174,7 +174,6 @@
       border-radius: 999px;
     }
 
-    /* No width CSS transition so zoom + scroll restoration stay 100% synchronized */
     .manhwa-strip {
       display: flex;
       flex-direction: column;
@@ -261,7 +260,6 @@
 
   <!-- ==================== LIBRARY VIEW ==================== -->
   <div id="library-view" class="screen-view screen-active library-backdrop min-h-screen flex flex-col">
-    <!-- Minimalist Icon-Driven Top Bar -->
     <header class="sticky top-0 z-30 glass-panel border-b border-white/10">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
         <div class="flex items-center gap-3 min-w-0">
@@ -302,9 +300,7 @@
       </div>
     </header>
 
-    <!-- Main Library Content -->
     <main id="library-dropzone" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8 border-2 border-transparent rounded-3xl transition-colors">
-      <!-- Mobile Search + Filter Pills -->
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div class="relative md:hidden">
           <i data-lucide="search" class="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
@@ -319,7 +315,6 @@
         </div>
       </div>
 
-      <!-- Continue Reading Spotlight Section -->
       <section id="continue-section" class="hidden space-y-3">
         <div class="flex items-center justify-between">
           <h2 class="text-xs font-mono-hud uppercase tracking-widest text-zinc-400 flex items-center gap-2">
@@ -330,7 +325,6 @@
         <div id="continue-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
       </section>
 
-      <!-- All Books Library Grid (Preserved Triangular Design) -->
       <section class="space-y-4">
         <div class="flex items-center justify-between">
           <h2 class="text-xs font-mono-hud uppercase tracking-widest text-zinc-400">Library Collection</h2>
@@ -339,7 +333,6 @@
 
         <div id="library-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-5"></div>
 
-        <!-- Empty State -->
         <div id="empty-state" class="hidden py-16 text-center space-y-4 glass-panel rounded-3xl border border-white/10">
           <div class="w-14 h-14 mx-auto rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center">
             <i data-lucide="layers" class="w-6 h-6 text-zinc-400"></i>
@@ -355,9 +348,9 @@
 
   <!-- ==================== READER VIEW ==================== -->
   <div id="reader-view" class="screen-view screen-hidden fixed inset-0 z-40 bg-black flex flex-col">
-    <!-- Floating Top HUD (Icon-Only Navigation + Title & Progress) -->
+    <!-- Floating Top HUD -->
     <header id="reader-hud-top" class="hud-top fixed top-0 inset-x-0 z-50 glass-panel border-b border-white/10">
-      <div class="max-w-5xl mx-auto px-3 sm:px-5 h-14 flex items-center justify-between gap-3">
+      <div class="max-w-5xl mx-auto px-3 sm:px-5 h-14 flex items-center justify-between gap-2">
         <button id="btn-back-library" type="button" class="w-9 h-9 rounded-full bg-white/5 hover:bg-white/10 active:scale-90 flex items-center justify-center text-white transition cursor-pointer shrink-0" title="Back to Library" aria-label="Back to Library">
           <i data-lucide="chevron-left" class="w-5 h-5 text-sky-400"></i>
         </button>
@@ -367,11 +360,18 @@
           <div class="flex items-center justify-center gap-2 text-[11px] font-mono-hud text-zinc-400">
             <span id="reader-format-badge" class="text-sky-400">PDF</span>
             <span>&bull;</span>
-            <span id="reader-position-label">1 / 1</span>
+            <button id="btn-jump-open" type="button" class="hover:text-sky-300 underline decoration-white/20 underline-offset-2 transition cursor-pointer" title="Jump to Page / Chapter">
+              <span id="reader-position-label">1 / 1</span>
+            </button>
           </div>
         </div>
 
-        <div class="px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-xs font-mono-hud text-sky-400 shrink-0" id="reader-pct-badge">0%</div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <div class="px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-xs font-mono-hud text-sky-400" id="reader-pct-badge">0%</div>
+          <button id="btn-hide-hud" type="button" class="w-9 h-9 rounded-full bg-white/5 hover:bg-white/10 active:scale-90 flex items-center justify-center text-zinc-200 transition cursor-pointer" title="Distraction-Free Mode (H)" aria-label="Hide Reading Controls">
+            <i data-lucide="eye-off" class="w-4 h-4 text-sky-400"></i>
+          </button>
+        </div>
       </div>
       <div class="h-[2px] w-full bg-white/5">
         <div id="reader-top-progress" class="progress-fill" style="width: 0%;"></div>
@@ -384,29 +384,33 @@
         <div id="reader-strip" class="manhwa-strip" style="width: min(100%, 760px);"></div>
       </div>
 
-      <!-- Loading Overlay inside Reader -->
-      <div id="reader-loading" class="hidden fixed inset-0 z-40 bg-black/85 backdrop-blur-md flex flex-col items-center justify-center gap-4">
-        <div class="w-12 h-12 rounded-2xl border border-sky-400/40 bg-sky-500/10 flex items-center justify-center animate-pulse">
+      <div id="reader-loading" class="hidden fixed inset-0 z-40 bg-black/85 backdrop-blur-md flex flex-col items-center justify-center gap-4 pointer-events-none">
+        <div class="w-11 h-11 rounded-2xl border border-sky-400/40 bg-sky-500/10 flex items-center justify-center animate-pulse">
           <i data-lucide="sparkles" class="w-5 h-5 text-sky-400"></i>
         </div>
         <p id="reader-loading-text" class="text-xs font-mono-hud uppercase tracking-widest text-zinc-300">Loading...</p>
       </div>
     </div>
 
-    <!-- Minimal Auto-Scroll Active Indicator -->
-    <div id="autoscroll-pill" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 px-3 py-1 rounded-full glass-panel border border-sky-400/30 text-[11px] font-mono-hud text-sky-300 flex items-center gap-2 shadow-lg">
-      <span class="w-1.5 h-1.5 rounded-full bg-sky-400 animate-pulse"></span>
-      <span id="autoscroll-status-text">90 px/s</span>
-    </div>
+    <!-- Single Unobtrusive Floating Toggle (Visible ONLY in Distraction-Free Full-Screen Mode) -->
+    <button id="btn-show-hud" type="button" class="hidden fixed bottom-5 right-5 z-[55] w-10 h-10 rounded-full glass-panel border border-white/20 text-sky-400 opacity-60 hover:opacity-100 active:scale-90 flex items-center justify-center shadow-lg transition-all duration-200 cursor-pointer" title="Show Controls (H)" aria-label="Show Reading Controls">
+      <i data-lucide="eye" class="w-4 h-4"></i>
+    </button>
 
-    <!-- Floating Bottom Control Dock (Minimalist Icon-Driven iOS Capsule) -->
+    <!-- Floating Bottom Control Dock (Icon-Driven iOS Capsule) -->
     <footer id="reader-hud-bottom" class="hud-bottom fixed bottom-4 inset-x-0 z-50 px-3 sm:px-6 pointer-events-none">
       <div class="max-w-2xl mx-auto glass-panel rounded-3xl p-3 sm:p-3.5 shadow-[0_20px_50px_rgba(0,0,0,0.85)] pointer-events-auto space-y-2.5 border border-white/15">
-        <!-- Scrubber Progress Bar -->
-        <div class="flex items-center gap-3">
-          <span class="text-[11px] font-mono-hud text-zinc-400 w-9 text-right" id="scrubber-pct">0%</span>
+        <!-- Scrubber + Prev/Next Chapter/Page Icons -->
+        <div class="flex items-center gap-2">
+          <button id="btn-prev-unit" type="button" class="w-7 h-7 rounded-full hover:bg-white/10 active:scale-90 flex items-center justify-center text-zinc-300 transition cursor-pointer shrink-0" title="Previous Chapter / Page" aria-label="Previous">
+            <i data-lucide="chevron-up" class="w-4 h-4"></i>
+          </button>
+          <span class="text-[11px] font-mono-hud text-zinc-400 w-9 text-right shrink-0" id="scrubber-pct">0%</span>
           <input id="reader-scrubber" type="range" min="0" max="1000" value="0" class="reader-slider flex-1 cursor-pointer" aria-label="Reading progress" />
-          <span class="text-[11px] font-mono-hud text-zinc-400 w-12 truncate text-right" id="scrubber-pages">1/1</span>
+          <span class="text-[11px] font-mono-hud text-zinc-400 w-12 truncate text-right shrink-0" id="scrubber-pages">1/1</span>
+          <button id="btn-next-unit" type="button" class="w-7 h-7 rounded-full hover:bg-white/10 active:scale-90 flex items-center justify-center text-zinc-300 transition cursor-pointer shrink-0" title="Next Chapter / Page" aria-label="Next">
+            <i data-lucide="chevron-down" class="w-4 h-4"></i>
+          </button>
         </div>
 
         <!-- Icon-Driven Controls Row -->
@@ -437,6 +441,25 @@
         </div>
       </div>
     </footer>
+  </div>
+
+  <!-- ==================== CHAPTER / PAGE JUMP MODAL ==================== -->
+  <div id="jump-modal" class="hidden fixed inset-0 z-[58] bg-black/75 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-panel rounded-3xl max-w-sm w-full p-5 space-y-4 border border-white/15 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 id="jump-modal-heading" class="text-sm font-semibold text-white">Jump to Page / Chapter</h3>
+        <button id="btn-jump-close" type="button" class="w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center text-zinc-300 cursor-pointer" aria-label="Close">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="space-y-3">
+        <input id="jump-range" type="range" min="1" max="1" value="1" class="reader-slider w-full cursor-pointer" />
+        <div class="flex items-center gap-2">
+          <input id="jump-number" type="number" min="1" max="1" value="1" class="flex-1 px-3 py-2 rounded-xl bg-white/5 border border-white/15 text-sm font-mono-hud text-white focus:outline-none focus:border-sky-400" />
+          <button id="btn-jump-go" type="button" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-black font-semibold text-sm transition cursor-pointer">Go</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- ==================== DELETE CONFIRM MODAL ==================== -->
@@ -737,8 +760,11 @@
         filter: 'all',
         search: '',
         activeBookId: null,
+        relinkTargetBookId: null,
         renderSessionId: 0,
-        hudVisible: true,
+        chapterNavId: 0,
+        nativeGen: 0,
+        fullscreenMode: false,
         zoom: 1,
         zoomRerenderTimer: null,
         autoScroll: {
@@ -753,6 +779,9 @@
         pdfObserver: null,
         pdfRenderedPages: new Map(),
         pdfRenderingPages: new Set(),
+        epubZip: null,
+        epubSpine: [], // Windowed EPUB chapters [{ index, path, dir }]
+        epubCurrentChapter: 0,
         epubBlobUrls: [],
         deleteTargetId: null,
         scrollSaveTimer: null,
@@ -779,8 +808,11 @@
       const readerHudTop = document.getElementById('reader-hud-top');
       const readerHudBottom = document.getElementById('reader-hud-bottom');
       const btnBackLibrary = document.getElementById('btn-back-library');
+      const btnHideHud = document.getElementById('btn-hide-hud');
+      const btnShowHud = document.getElementById('btn-show-hud');
       const readerTitle = document.getElementById('reader-title');
       const readerFormatBadge = document.getElementById('reader-format-badge');
+      const btnJumpOpen = document.getElementById('btn-jump-open');
       const readerPositionLabel = document.getElementById('reader-position-label');
       const readerPctBadge = document.getElementById('reader-pct-badge');
       const readerTopProgress = document.getElementById('reader-top-progress');
@@ -792,17 +824,23 @@
       const readerScrubber = document.getElementById('reader-scrubber');
       const scrubberPct = document.getElementById('scrubber-pct');
       const scrubberPages = document.getElementById('scrubber-pages');
+      const btnPrevUnit = document.getElementById('btn-prev-unit');
+      const btnNextUnit = document.getElementById('btn-next-unit');
       const btnAutoscrollToggle = document.getElementById('btn-autoscroll-toggle');
       const svgPlay = document.getElementById('svg-play');
       const svgPause = document.getElementById('svg-pause');
       const autoscrollSpeed = document.getElementById('autoscroll-speed');
       const autoscrollSpeedLabel = document.getElementById('autoscroll-speed-label');
-      const autoscrollPill = document.getElementById('autoscroll-pill');
-      const autoscrollStatusText = document.getElementById('autoscroll-status-text');
 
       const btnZoomOut = document.getElementById('btn-zoom-out');
       const btnZoomReset = document.getElementById('btn-zoom-reset');
       const btnZoomIn = document.getElementById('btn-zoom-in');
+
+      const jumpModal = document.getElementById('jump-modal');
+      const jumpRange = document.getElementById('jump-range');
+      const jumpNumber = document.getElementById('jump-number');
+      const btnJumpClose = document.getElementById('btn-jump-close');
+      const btnJumpGo = document.getElementById('btn-jump-go');
 
       const deleteModal = document.getElementById('delete-modal');
       const deleteModalTitle = document.getElementById('delete-modal-title');
@@ -828,7 +866,7 @@
           const actBtn = document.createElement('button');
           actBtn.type = 'button';
           actBtn.textContent = actionLabel;
-          actBtn.className = 'px-2.5 py-1 rounded-full bg-sky-500 text-black font-semibold text-[11px] hover:bg-sky-400 cursor-pointer';
+          actBtn.className = 'px-2.5 py-1 rounded-full bg-sky-500 text-black font-semibold text-[11px] hover:bg-sky-400 cursor-pointer shrink-0';
           actBtn.addEventListener('click', () => {
             onAction();
             el.remove();
@@ -843,7 +881,7 @@
         setTimeout(() => {
           el.classList.add('translate-y-2', 'opacity-0');
           setTimeout(() => el.remove(), 250);
-        }, actionLabel ? 5500 : 3000);
+        }, actionLabel ? 6000 : 3000);
       }
 
       function escapeHtml(str) {
@@ -968,7 +1006,7 @@
                     </div>
                     <div class="space-y-1">
                       <div class="flex items-center justify-between text-[11px] font-mono-hud">
-                        <span class="text-zinc-400">Page ${book.currentPage || 1} / ${book.totalPages || '?'}</span>
+                        <span class="text-zinc-400">${book.currentPage || 1} / ${book.totalPages || '?'}</span>
                         <span class="text-sky-400 font-semibold">${pct}%</span>
                       </div>
                       <div class="progress-track h-1.5 rounded-full w-full">
@@ -1029,20 +1067,36 @@
         if (window.lucide) window.lucide.createIcons();
       }
 
-      // -------------------- FILE IMPORT (ZERO-COPY SAF + STREAMING) --------------------
+      // -------------------- FILE IMPORT & SAFE RE-LINKING --------------------
       async function handleImportClick() {
         const native = getNativePlugin();
         if (native) {
           try {
             const picked = await native.pickDocument();
-            await importNativeSafDocument(picked);
+            if (state.relinkTargetBookId) {
+              await relinkNativeSafDocument(state.relinkTargetBookId, picked);
+              state.relinkTargetBookId = null;
+            } else {
+              await importNativeSafDocument(picked);
+            }
           } catch (err) {
+            state.relinkTargetBookId = null;
             if (err && err.message && err.message.includes('CANCELLED')) return;
             showToast('Could not access selected file.', 'error');
           }
         } else {
           fileInput.click();
         }
+      }
+
+      async function relinkNativeSafDocument(bookId, picked) {
+        const book = state.books.find((b) => b.id === bookId);
+        if (!book) return;
+        book.safUri = picked.uri;
+        book.fileSize = picked.size || book.fileSize;
+        await dbPutBook(book);
+        showToast(`Re-linked "${book.title}" with progress preserved`, 'success');
+        openBook(book.id);
       }
 
       async function importNativeSafDocument(picked) {
@@ -1130,6 +1184,21 @@
           }
 
           try {
+            // Re-link existing browser session-only book if relinkTargetBookId is set
+            if (state.relinkTargetBookId) {
+              const target = state.books.find((b) => b.id === state.relinkTargetBookId);
+              state.relinkTargetBookId = null;
+              if (target) {
+                const blobUrl = URL.createObjectURL(file);
+                sessionBlobFiles.set(target.id, blobUrl);
+                if (ext === 'epub') target.fileData = await file.arrayBuffer();
+                await dbPutBook(target);
+                showToast(`Re-linked "${target.title}"`, 'success');
+                openBook(target.id);
+                return;
+              }
+            }
+
             const id = `book-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
             const cleanTitle = file.name.replace(/\.(pdf|epub)$/i, '').replace(/[_-]+/g, ' ');
             const sizeLabel = formatBytes(file.size);
@@ -1252,8 +1321,8 @@
         const sessionId = ++state.renderSessionId;
         state.activeBookId = book.id;
         state.zoom = clampZoom(book.zoom || 1);
-        state.hudVisible = true;
-        updateHudVisibility();
+        state.fullscreenMode = false;
+        updateFullscreenUI();
         updateZoomUI();
 
         readerTitle.textContent = book.title;
@@ -1278,37 +1347,52 @@
             }
           } else {
             if (book.safUri && getNativePlugin()) {
-              await renderNativeSafEpubBook(book, sessionId);
+              await initNativeSafEpubSpine(book, sessionId);
             } else {
-              await renderEpubBook(book, sessionId);
+              await initEpubSpine(book, sessionId);
             }
           }
 
           if (sessionId !== state.renderSessionId) return;
 
-          state.isRestoringScroll = true;
-          await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-          if (sessionId !== state.renderSessionId) return;
-          const maxScroll = Math.max(0, readerScrollContainer.scrollHeight - readerScrollContainer.clientHeight);
-          if (book.scrollRatio > 0 && maxScroll > 0) {
-            readerScrollContainer.scrollTop = book.scrollRatio * maxScroll;
+          // Restore exact reading position (chapter/page + scrollRatio)
+          if (state.epubSpine.length > 0) {
+            const targetChapterIdx = Math.min(
+              state.epubSpine.length - 1,
+              Math.max(0, (book.currentPage || 1) - 1)
+            );
+            await loadEpubChapter(targetChapterIdx, sessionId, book.scrollRatio || 0);
           } else {
-            readerScrollContainer.scrollTop = 0;
+            state.isRestoringScroll = true;
+            await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+            if (sessionId !== state.renderSessionId) return;
+            const maxScroll = Math.max(0, readerScrollContainer.scrollHeight - readerScrollContainer.clientHeight);
+            if (book.scrollRatio > 0 && maxScroll > 0) {
+              readerScrollContainer.scrollTop = book.scrollRatio * maxScroll;
+            } else {
+              readerScrollContainer.scrollTop = 0;
+            }
+            state.isRestoringScroll = false;
+            handleReaderScroll();
           }
-          state.isRestoringScroll = false;
-          handleReaderScroll();
         } catch (err) {
           if (sessionId !== state.renderSessionId) return;
           console.error(err);
           const msg = err && err.message ? err.message : '';
-          if (msg.includes('PERMISSION_DENIED')) {
-            showToast('Storage permission expired. Please re-import.', 'error');
-          } else if (msg.includes('FILE_NOT_FOUND')) {
-            showToast('Original file was moved or deleted.', 'error');
-          } else {
-            showToast('Failed to open book.', 'error');
-          }
           closeReader();
+          if (msg.includes('PERMISSION_DENIED') || msg.includes('SESSION_EXPIRED')) {
+            showToast('File access expired. Re-link to continue where you left off.', 'error', 'Re-link', () => {
+              state.relinkTargetBookId = book.id;
+              handleImportClick();
+            });
+          } else if (msg.includes('FILE_NOT_FOUND')) {
+            showToast('File moved or unavailable. Re-link to restore access.', 'error', 'Re-link', () => {
+              state.relinkTargetBookId = book.id;
+              handleImportClick();
+            });
+          } else {
+            showToast('Could not open file. It may be corrupted or encrypted.', 'error');
+          }
         } finally {
           if (sessionId === state.renderSessionId) {
             readerLoading.classList.add('hidden');
@@ -1346,31 +1430,34 @@
         }
       }
 
-      // -------------------- NATIVE STREAMING PDF RENDERER --------------------
+      // -------------------- O(1) NATIVE STREAMING PDF RENDERER --------------------
       async function renderNativeSafPdfBook(book, sessionId) {
         const native = getNativePlugin();
         const res = await native.openPdf({ uri: book.safUri });
         if (sessionId !== state.renderSessionId) return;
         state.pdfIsNativeSaf = true;
+        state.nativeGen = res.generation || 0;
         book.totalPages = res.pageCount || 1;
         readerStrip.innerHTML = '';
 
+        const defW = res.defaultWidth || 800;
+        const defH = res.defaultHeight || 1200;
         const stripWidth = readerStrip.clientWidth || Math.min(window.innerWidth, 760);
-        const slots = [];
-        const pages = res.pages || [];
+        const defMinH = Math.round(stripWidth * (defH / Math.max(1, defW)));
 
+        const frag = document.createDocumentFragment();
+        const slots = [];
         for (let i = 0; i < book.totalPages; i++) {
-          const dim = pages[i] || { w: 800, h: 1200 };
-          const aspect = dim.h / Math.max(1, dim.w);
           const slot = document.createElement('div');
           slot.className = 'pdf-page-slot loading-shimmer';
           slot.dataset.pageNum = String(i + 1);
-          slot.style.aspectRatio = `${dim.w} / ${dim.h}`;
-          slot.style.minHeight = `${Math.round(stripWidth * aspect)}px`;
+          slot.style.aspectRatio = `${defW} / ${defH}`;
+          slot.style.minHeight = `${defMinH}px`;
           slot.innerHTML = `<span class="text-[11px] font-mono-hud text-zinc-600">PAGE ${i + 1}</span>`;
-          readerStrip.appendChild(slot);
+          frag.appendChild(slot);
           slots.push(slot);
         }
+        readerStrip.appendChild(frag);
 
         state.pdfObserver = new IntersectionObserver(
           (entries) => {
@@ -1385,7 +1472,7 @@
           },
           {
             root: readerScrollContainer,
-            rootMargin: '1200px 0px 1200px 0px',
+            rootMargin: '1100px 0px 1100px 0px',
             threshold: 0.01
           }
         );
@@ -1395,15 +1482,20 @@
 
       async function renderNativeSafPdfPage(pageNum, slot, sessionId) {
         if (!state.pdfIsNativeSaf || sessionId !== state.renderSessionId || state.pdfRenderingPages.has(pageNum)) return;
-        const targetWidth = Math.min(1440, Math.max(480, Math.round((readerStrip.clientWidth || 760) * Math.min(2, state.zoom * (window.devicePixelRatio || 1)))));
+        const targetWidth = Math.min(1200, Math.max(480, Math.round((readerStrip.clientWidth || 760) * Math.min(1.75, state.zoom * (window.devicePixelRatio || 1)))));
         const existing = state.pdfRenderedPages.get(pageNum);
         if (existing && Math.abs(existing.scale - targetWidth) < 120) return;
 
+        const reqGen = state.nativeGen;
         state.pdfRenderingPages.add(pageNum);
         try {
           const native = getNativePlugin();
-          const res = await native.renderPdfPage({ pageIndex: pageNum - 1, targetWidth });
-          if (!state.pdfIsNativeSaf || sessionId !== state.renderSessionId) return;
+          const res = await native.renderPdfPage({ pageIndex: pageNum - 1, targetWidth, generation: reqGen });
+          if (!state.pdfIsNativeSaf || sessionId !== state.renderSessionId || reqGen !== state.nativeGen) return;
+
+          if (res.width && res.height) {
+            slot.style.aspectRatio = `${res.width} / ${res.height}`;
+          }
           const img = document.createElement('img');
           img.src = res.dataUrl;
           img.alt = `Page ${pageNum}`;
@@ -1414,13 +1506,13 @@
           slot.appendChild(img);
           state.pdfRenderedPages.set(pageNum, { img, scale: targetWidth, slot });
         } catch (e) {
-          // Graceful fallback
+          // Ignore cancelled renders
         } finally {
           state.pdfRenderingPages.delete(pageNum);
         }
       }
 
-      // -------------------- BROWSER LAZY PDF RENDERER --------------------
+      // -------------------- O(1) BROWSER LAZY PDF RENDERER --------------------
       async function renderPdfBook(book, sessionId) {
         let sourceOpt = null;
         if (book.fileData) {
@@ -1428,7 +1520,7 @@
         } else if (sessionBlobFiles.has(book.id)) {
           sourceOpt = { url: sessionBlobFiles.get(book.id), disableAutoFetch: true, disableStream: false };
         } else {
-          throw new Error('FILE_NOT_FOUND');
+          throw new Error(book.sessionOnly ? 'SESSION_EXPIRED' : 'FILE_NOT_FOUND');
         }
 
         const pdf = await window.pdfjsLib.getDocument(sourceOpt).promise;
@@ -1440,25 +1532,28 @@
         state.pdfIsNativeSaf = false;
         book.totalPages = pdf.numPages;
 
-        readerStrip.innerHTML = '';
+        // Read ONLY page 1 for instant layout sizing (no O(N) page loop!)
+        const firstPage = await pdf.getPage(1);
+        if (sessionId !== state.renderSessionId) return;
+        const firstVp = firstPage.getViewport({ scale: 1 });
+        const defAspect = firstVp.height / Math.max(1, firstVp.width);
         const stripWidth = readerStrip.clientWidth || Math.min(window.innerWidth, 760);
+        const defMinH = Math.round(stripWidth * defAspect);
 
+        readerStrip.innerHTML = '';
+        const frag = document.createDocumentFragment();
         const slots = [];
         for (let i = 1; i <= pdf.numPages; i++) {
-          const page = await pdf.getPage(i);
-          if (sessionId !== state.renderSessionId) return;
-          const vp = page.getViewport({ scale: 1 });
-          const aspect = vp.height / vp.width;
           const slot = document.createElement('div');
           slot.className = 'pdf-page-slot loading-shimmer';
           slot.dataset.pageNum = String(i);
-          slot.dataset.aspect = String(aspect);
-          slot.style.aspectRatio = `${vp.width} / ${vp.height}`;
-          slot.style.minHeight = `${Math.round(stripWidth * aspect)}px`;
+          slot.style.aspectRatio = `${firstVp.width} / ${firstVp.height}`;
+          slot.style.minHeight = `${defMinH}px`;
           slot.innerHTML = `<span class="text-[11px] font-mono-hud text-zinc-600">PAGE ${i}</span>`;
-          readerStrip.appendChild(slot);
+          frag.appendChild(slot);
           slots.push(slot);
         }
+        readerStrip.appendChild(frag);
 
         state.pdfObserver = new IntersectionObserver(
           (entries) => {
@@ -1473,7 +1568,7 @@
           },
           {
             root: readerScrollContainer,
-            rootMargin: '1400px 0px 1400px 0px',
+            rootMargin: '1200px 0px 1200px 0px',
             threshold: 0.01
           }
         );
@@ -1483,7 +1578,7 @@
 
       async function renderPdfPage(pageNum, slot, sessionId) {
         if (!state.pdfDoc || sessionId !== state.renderSessionId || state.pdfRenderingPages.has(pageNum)) return;
-        const targetScale = Math.min(2.5, (window.devicePixelRatio || 1) * Math.max(1, state.zoom) * 1.15);
+        const targetScale = Math.min(2.25, (window.devicePixelRatio || 1) * Math.max(1, state.zoom) * 1.1);
         const existing = state.pdfRenderedPages.get(pageNum);
         if (existing && Math.abs(existing.scale - targetScale) < 0.18) return;
 
@@ -1492,6 +1587,8 @@
           const page = await state.pdfDoc.getPage(pageNum);
           if (!state.pdfDoc || sessionId !== state.renderSessionId) return;
           const baseVp = page.getViewport({ scale: 1 });
+          slot.style.aspectRatio = `${baseVp.width} / ${baseVp.height}`;
+
           const desiredWidth = (readerStrip.clientWidth || 760) * targetScale;
           const scale = desiredWidth / baseVp.width;
           const vp = page.getViewport({ scale });
@@ -1543,8 +1640,8 @@
         }
       }
 
-      // -------------------- NATIVE STREAMING EPUB RENDERER --------------------
-      async function renderNativeSafEpubBook(book, sessionId) {
+      // -------------------- WINDOWED EPUB RENDERER (CHAPTERS 1-500 WITHOUT CRASHING) --------------------
+      async function initNativeSafEpubSpine(book, sessionId) {
         const native = getNativePlugin();
         const parser = new DOMParser();
         const cRes = await native.readEpubEntry({ uri: book.safUri, entryPath: 'META-INF/container.xml', asBase64: false });
@@ -1558,66 +1655,27 @@
 
         const manifestMap = new Map();
         opfDoc.querySelectorAll('manifest item').forEach((it) => {
-          manifestMap.set(it.getAttribute('id'), {
-            href: decodeURIComponent(it.getAttribute('href') || ''),
-            mediaType: it.getAttribute('media-type') || ''
-          });
+          manifestMap.set(it.getAttribute('id'), decodeURIComponent(it.getAttribute('href') || ''));
         });
 
         const spineIds = Array.from(opfDoc.querySelectorAll('spine itemref')).map((r) => r.getAttribute('idref'));
-        book.totalPages = spineIds.length || 1;
-        readerStrip.innerHTML = '';
-
-        for (let idx = 0; idx < spineIds.length; idx++) {
-          if (sessionId !== state.renderSessionId) return;
-          const item = manifestMap.get(spineIds[idx]);
-          if (!item) continue;
-          const chapterPath = resolveZipPath(opfDir, item.href);
-          const chapterDir = chapterPath.includes('/') ? chapterPath.slice(0, chapterPath.lastIndexOf('/') + 1) : '';
-          let chRes;
-          try {
-            chRes = await native.readEpubEntry({ uri: book.safUri, entryPath: chapterPath, asBase64: false });
-          } catch (e) {
-            continue;
-          }
-          if (sessionId !== state.renderSessionId) return;
-          const htmlDoc = parser.parseFromString(chRes.text, 'text/html');
-          const body = htmlDoc.body;
-          if (!body) continue;
-
-          const imgs = Array.from(body.querySelectorAll('img, image'));
-          for (const imgEl of imgs) {
-            if (sessionId !== state.renderSessionId) return;
-            const rawSrc = imgEl.getAttribute('src') || imgEl.getAttribute('xlink:href') || imgEl.getAttribute('href');
-            if (!rawSrc || rawSrc.startsWith('http') || rawSrc.startsWith('data:')) continue;
-            const imgPath = resolveZipPath(chapterDir, decodeURIComponent(rawSrc));
-            try {
-              const imgRes = await native.readEpubEntry({ uri: book.safUri, entryPath: imgPath, asBase64: true });
-              const dataUrl = `data:image/jpeg;base64,${imgRes.data}`;
-              if (imgEl.tagName.toLowerCase() === 'image') imgEl.setAttribute('href', dataUrl);
-              else imgEl.setAttribute('src', dataUrl);
-            } catch (e) {}
-          }
-
-          body.querySelectorAll('script, style, link').forEach((el) => el.remove());
-          const textLen = (body.textContent || '').trim().length;
-          const isImageHeavy = imgs.length > 0 && textLen < 120;
-
-          const section = document.createElement('section');
-          section.dataset.pageNum = String(idx + 1);
-          section.className = isImageHeavy
-            ? 'epub-chapter-block'
-            : 'epub-chapter-block epub-chapter-text border-b border-white/10';
-          section.innerHTML = body.innerHTML;
-          readerStrip.appendChild(section);
-        }
+        state.epubSpine = spineIds
+          .map((idRef, idx) => {
+            const href = manifestMap.get(idRef);
+            if (!href) return null;
+            const path = resolveZipPath(opfDir, href);
+            const dir = path.includes('/') ? path.slice(0, path.lastIndexOf('/') + 1) : '';
+            return { index: idx, path, dir };
+          })
+          .filter(Boolean);
+        book.totalPages = state.epubSpine.length || 1;
       }
 
-      // -------------------- EPUB RENDERER (JSZip) --------------------
-      async function renderEpubBook(book, sessionId) {
-        if (!book.fileData) throw new Error('Missing EPUB data');
+      async function initEpubSpine(book, sessionId) {
+        if (!book.fileData) throw new Error('FILE_NOT_FOUND');
         const zip = await window.JSZip.loadAsync(book.fileData);
         if (sessionId !== state.renderSessionId) return;
+        state.epubZip = zip;
         const parser = new DOMParser();
 
         const containerXml = await zip.file('META-INF/container.xml').async('text');
@@ -1629,67 +1687,143 @@
 
         const manifestMap = new Map();
         opfDoc.querySelectorAll('manifest item').forEach((it) => {
-          manifestMap.set(it.getAttribute('id'), {
-            href: decodeURIComponent(it.getAttribute('href') || ''),
-            mediaType: it.getAttribute('media-type') || ''
-          });
+          manifestMap.set(it.getAttribute('id'), decodeURIComponent(it.getAttribute('href') || ''));
         });
 
         const spineIds = Array.from(opfDoc.querySelectorAll('spine itemref')).map((r) => r.getAttribute('idref'));
-        book.totalPages = spineIds.length || 1;
+        state.epubSpine = spineIds
+          .map((idRef, idx) => {
+            const href = manifestMap.get(idRef);
+            if (!href) return null;
+            const path = resolveZipPath(opfDir, href);
+            const dir = path.includes('/') ? path.slice(0, path.lastIndexOf('/') + 1) : '';
+            return { index: idx, path, dir };
+          })
+          .filter(Boolean);
+        book.totalPages = state.epubSpine.length || 1;
+      }
+
+      async function loadEpubChapter(chapterIdx, sessionId = state.renderSessionId, restoreScrollRatio = 0) {
+        if (sessionId !== state.renderSessionId || state.epubSpine.length === 0) return;
+        const clampedIdx = Math.min(state.epubSpine.length - 1, Math.max(0, chapterIdx));
+        const navId = ++state.chapterNavId;
+        state.epubCurrentChapter = clampedIdx;
+
+        // Immediately release previous chapter images/blobs before loading destination
+        readerStrip.querySelectorAll('img').forEach((img) => { img.src = ''; });
+        state.epubBlobUrls.forEach((u) => URL.revokeObjectURL(u));
+        state.epubBlobUrls = [];
         readerStrip.innerHTML = '';
 
-        for (let idx = 0; idx < spineIds.length; idx++) {
-          if (sessionId !== state.renderSessionId) return;
-          const item = manifestMap.get(spineIds[idx]);
-          if (!item) continue;
-          const chapterPath = resolveZipPath(opfDir, item.href);
-          const chapterDir = chapterPath.includes('/') ? chapterPath.slice(0, chapterPath.lastIndexOf('/') + 1) : '';
-          const file = zip.file(chapterPath);
-          if (!file) continue;
+        readerLoading.classList.remove('hidden');
+        readerLoadingText.textContent = `Chapter ${clampedIdx + 1} / ${state.epubSpine.length}`;
 
-          const rawHtml = await file.async('text');
-          if (sessionId !== state.renderSessionId) return;
-          const htmlDoc = parser.parseFromString(rawHtml, 'text/html');
-          const body = htmlDoc.body;
-          if (!body) continue;
+        try {
+          const item = state.epubSpine[clampedIdx];
+          const book = state.books.find((b) => b.id === state.activeBookId);
+          if (!book || !item) return;
 
-          const imgs = Array.from(body.querySelectorAll('img, image'));
-          for (const imgEl of imgs) {
-            const rawSrc = imgEl.getAttribute('src') || imgEl.getAttribute('xlink:href') || imgEl.getAttribute('href');
-            if (!rawSrc || rawSrc.startsWith('http') || rawSrc.startsWith('data:')) continue;
-            const imgPath = resolveZipPath(chapterDir, decodeURIComponent(rawSrc));
-            const imgFile = zip.file(imgPath);
-            if (imgFile) {
-              const blob = await imgFile.async('blob');
-              const url = URL.createObjectURL(blob);
-              state.epubBlobUrls.push(url);
-              if (imgEl.tagName.toLowerCase() === 'image') {
-                imgEl.setAttribute('href', url);
-              } else {
-                imgEl.setAttribute('src', url);
-                imgEl.setAttribute('loading', idx < 2 ? 'eager' : 'lazy');
-              }
-            }
+          let rawHtml = '';
+          const parser = new DOMParser();
+
+          if (book.safUri && getNativePlugin()) {
+            const chRes = await getNativePlugin().readEpubEntry({ uri: book.safUri, entryPath: item.path, asBase64: false });
+            if (navId !== state.chapterNavId || sessionId !== state.renderSessionId) return;
+            rawHtml = chRes.text;
+          } else if (state.epubZip) {
+            const f = state.epubZip.file(item.path);
+            if (f) rawHtml = await f.async('text');
+            if (navId !== state.chapterNavId || sessionId !== state.renderSessionId) return;
           }
 
-          body.querySelectorAll('script, style, link').forEach((el) => el.remove());
+          const htmlDoc = parser.parseFromString(rawHtml, 'text/html');
+          const body = htmlDoc.body;
+          if (body) {
+            const imgs = Array.from(body.querySelectorAll('img, image'));
+            for (const imgEl of imgs) {
+              if (navId !== state.chapterNavId || sessionId !== state.renderSessionId) return;
+              const rawSrc = imgEl.getAttribute('src') || imgEl.getAttribute('xlink:href') || imgEl.getAttribute('href');
+              if (!rawSrc || rawSrc.startsWith('http') || rawSrc.startsWith('data:')) continue;
+              const imgPath = resolveZipPath(item.dir, decodeURIComponent(rawSrc));
 
-          const textLen = (body.textContent || '').trim().length;
-          const isImageHeavy = imgs.length > 0 && textLen < 120;
+              if (book.safUri && getNativePlugin()) {
+                try {
+                  const imgRes = await getNativePlugin().readEpubEntry({ uri: book.safUri, entryPath: imgPath, asBase64: true });
+                  if (navId !== state.chapterNavId || sessionId !== state.renderSessionId) return;
+                  const dataUrl = `data:image/jpeg;base64,${imgRes.data}`;
+                  if (imgEl.tagName.toLowerCase() === 'image') imgEl.setAttribute('href', dataUrl);
+                  else imgEl.setAttribute('src', dataUrl);
+                } catch (e) {}
+              } else if (state.epubZip) {
+                const imgFile = state.epubZip.file(imgPath);
+                if (imgFile) {
+                  const blob = await imgFile.async('blob');
+                  if (navId !== state.chapterNavId || sessionId !== state.renderSessionId) return;
+                  const url = URL.createObjectURL(blob);
+                  state.epubBlobUrls.push(url);
+                  if (imgEl.tagName.toLowerCase() === 'image') imgEl.setAttribute('href', url);
+                  else imgEl.setAttribute('src', url);
+                }
+              }
+            }
 
-          const section = document.createElement('section');
-          section.dataset.pageNum = String(idx + 1);
-          section.className = isImageHeavy
-            ? 'epub-chapter-block'
-            : 'epub-chapter-block epub-chapter-text border-b border-white/10';
-          section.innerHTML = body.innerHTML;
-          readerStrip.appendChild(section);
+            body.querySelectorAll('script, style, link').forEach((el) => el.remove());
+            const textLen = (body.textContent || '').trim().length;
+            const isImageHeavy = imgs.length > 0 && textLen < 120;
+
+            const section = document.createElement('section');
+            section.dataset.pageNum = String(clampedIdx + 1);
+            section.className = isImageHeavy
+              ? 'epub-chapter-block'
+              : 'epub-chapter-block epub-chapter-text';
+            section.innerHTML = body.innerHTML;
+            readerStrip.appendChild(section);
+          }
+
+          state.isRestoringScroll = true;
+          await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+          if (navId !== state.chapterNavId || sessionId !== state.renderSessionId) return;
+          const maxScroll = Math.max(0, readerScrollContainer.scrollHeight - readerScrollContainer.clientHeight);
+          readerScrollContainer.scrollTop = restoreScrollRatio > 0 ? restoreScrollRatio * maxScroll : 0;
+          state.isRestoringScroll = false;
+          handleReaderScroll();
+        } finally {
+          if (navId === state.chapterNavId && sessionId === state.renderSessionId) {
+            readerLoading.classList.add('hidden');
+          }
+        }
+      }
+
+      // -------------------- RAPID JUMP TO PAGE / CHAPTER (1 -> 500) --------------------
+      async function jumpToUnit(targetUnit) {
+        const book = state.books.find((b) => b.id === state.activeBookId);
+        if (!book) return;
+        const total = book.totalPages || readerStrip.children.length || 1;
+        const clamped = Math.min(total, Math.max(1, Math.round(targetUnit)));
+
+        if (state.epubSpine.length > 0) {
+          await loadEpubChapter(clamped - 1, state.renderSessionId, 0);
+          return;
+        }
+
+        // For PDFs / Manhwa strips: cancel pending native renders before jumping!
+        if (state.pdfIsNativeSaf && getNativePlugin()) {
+          try {
+            const cancelRes = await getNativePlugin().cancelPendingRenders();
+            state.nativeGen = cancelRes.generation || (state.nativeGen + 1);
+          } catch (e) {}
+        }
+
+        const targetEl = readerStrip.children[clamped - 1];
+        if (targetEl) {
+          readerScrollContainer.scrollTop = targetEl.offsetTop;
+          handleReaderScroll();
         }
       }
 
       function cleanupReader() {
         state.renderSessionId++;
+        state.chapterNavId++;
         clearTimeout(state.zoomRerenderTimer);
         stopAutoScroll();
         if (state.pdfObserver) {
@@ -1704,7 +1838,6 @@
           state.pdfDoc.destroy().catch(() => {});
           state.pdfDoc = null;
         }
-        // Explicitly release canvas/img backing stores before clearing DOM
         readerStrip.querySelectorAll('canvas').forEach((c) => {
           c.width = 0;
           c.height = 0;
@@ -1714,6 +1847,9 @@
         });
         state.pdfRenderedPages.clear();
         state.pdfRenderingPages.clear();
+        state.epubZip = null;
+        state.epubSpine = [];
+        state.epubCurrentChapter = 0;
         state.epubBlobUrls.forEach((u) => URL.revokeObjectURL(u));
         state.epubBlobUrls = [];
         readerStrip.innerHTML = '';
@@ -1723,6 +1859,8 @@
         persistActiveBookProgress(true);
         cleanupReader();
         state.activeBookId = null;
+        state.fullscreenMode = false;
+        updateFullscreenUI();
         readerView.classList.remove('screen-active');
         readerView.classList.add('screen-hidden');
         libraryView.classList.remove('screen-hidden');
@@ -1738,29 +1876,35 @@
 
         const maxScroll = Math.max(1, readerScrollContainer.scrollHeight - readerScrollContainer.clientHeight);
         const ratio = Math.min(1, Math.max(0, readerScrollContainer.scrollTop / maxScroll));
-        const pct = Math.round(ratio * 100);
 
-        const midY = readerScrollContainer.scrollTop + readerScrollContainer.clientHeight * 0.35;
         let currentPage = 1;
-        const children = readerStrip.children;
-        for (let i = 0; i < children.length; i++) {
-          if (children[i].offsetTop <= midY) {
-            currentPage = Number(children[i].dataset.pageNum || i + 1);
-          } else {
-            break;
+        const total = book.totalPages || readerStrip.children.length || 1;
+        let pct = Math.round(ratio * 100);
+
+        if (state.epubSpine.length > 0) {
+          currentPage = state.epubCurrentChapter + 1;
+          pct = Math.round(((state.epubCurrentChapter + ratio) / Math.max(1, total)) * 100);
+        } else {
+          const midY = readerScrollContainer.scrollTop + readerScrollContainer.clientHeight * 0.35;
+          const children = readerStrip.children;
+          for (let i = 0; i < children.length; i++) {
+            if (children[i].offsetTop <= midY) {
+              currentPage = Number(children[i].dataset.pageNum || i + 1);
+            } else {
+              break;
+            }
           }
         }
 
         book.scrollRatio = ratio;
-        book.progressPct = pct;
+        book.progressPct = Math.min(100, Math.max(0, pct));
         book.currentPage = currentPage;
         book.lastReadAt = Date.now();
 
-        readerPctBadge.textContent = `${pct}%`;
-        readerTopProgress.style.width = `${pct}%`;
-        scrubberPct.textContent = `${pct}%`;
+        readerPctBadge.textContent = `${book.progressPct}%`;
+        readerTopProgress.style.width = `${book.progressPct}%`;
+        scrubberPct.textContent = `${book.progressPct}%`;
         readerScrubber.value = Math.round(ratio * 1000);
-        const total = book.totalPages || children.length || 1;
         readerPositionLabel.textContent = `${currentPage} / ${total}`;
         scrubberPages.textContent = `${currentPage}/${total}`;
 
@@ -1781,7 +1925,7 @@
         dbPutBook(book);
       }
 
-      // -------------------- AUTO-SCROLL ENGINE --------------------
+      // -------------------- AUTO-SCROLL ENGINE (TOUCH-AND-HOLD SAFE) --------------------
       function startAutoScroll() {
         if (state.autoScroll.active) return;
         state.autoScroll.active = true;
@@ -1833,9 +1977,19 @@
         svgPause.classList.toggle('hidden', !active);
         btnAutoscrollToggle.classList.toggle('bg-sky-500', active);
         btnAutoscrollToggle.classList.toggle('bg-white/10', !active);
+      }
 
-        autoscrollStatusText.textContent = `${state.autoScroll.speed} px/s`;
-        autoscrollPill.classList.toggle('hidden', !active);
+      // -------------------- DISTRACTION-FREE FULL-SCREEN MODE --------------------
+      function updateFullscreenUI() {
+        const hidden = state.fullscreenMode;
+        readerHudTop.classList.toggle('hud-hidden', hidden);
+        readerHudBottom.classList.toggle('hud-hidden', hidden);
+        btnShowHud.classList.toggle('hidden', !hidden || !state.activeBookId);
+      }
+
+      function toggleFullscreenMode(forceState) {
+        state.fullscreenMode = typeof forceState === 'boolean' ? forceState : !state.fullscreenMode;
+        updateFullscreenUI();
       }
 
       // -------------------- CRASH-PROOF ZOOM ENGINE --------------------
@@ -1849,20 +2003,17 @@
         const clamped = clampZoom(newZoom);
         if (clamped === state.zoom) return;
 
-        // Capture exact scroll ratio BEFORE width change
         const maxBefore = Math.max(1, readerScrollContainer.scrollHeight - readerScrollContainer.clientHeight);
         const ratio = readerScrollContainer.scrollTop / maxBefore;
 
         state.zoom = clamped;
         updateZoomUI();
 
-        // Synchronously restore scroll position right after layout width update
         state.isRestoringScroll = true;
         const maxAfter = Math.max(0, readerScrollContainer.scrollHeight - readerScrollContainer.clientHeight);
         readerScrollContainer.scrollTop = ratio * maxAfter;
         state.isRestoringScroll = false;
 
-        // Debounce crisp PDF re-rendering so rapid pinching/tapping never floods memory
         clearTimeout(state.zoomRerenderTimer);
         const sessionId = state.renderSessionId;
         state.zoomRerenderTimer = setTimeout(() => {
@@ -1886,13 +2037,11 @@
         btnZoomReset.textContent = `${Math.round(state.zoom * 100)}%`;
       }
 
-      function updateHudVisibility() {
-        readerHudTop.classList.toggle('hud-hidden', !state.hudVisible);
-        readerHudBottom.classList.toggle('hud-hidden', !state.hudVisible);
-      }
-
       // -------------------- EVENT LISTENERS --------------------
-      btnImport.addEventListener('click', handleImportClick);
+      btnImport.addEventListener('click', () => {
+        state.relinkTargetBookId = null;
+        handleImportClick();
+      });
       btnUndo.addEventListener('click', undoLastAction);
       btnRedo.addEventListener('click', redoLastAction);
 
@@ -1976,46 +2125,29 @@
       });
 
       btnBackLibrary.addEventListener('click', closeReader);
+      btnHideHud.addEventListener('click', () => toggleFullscreenMode(true));
+      btnShowHud.addEventListener('click', () => toggleFullscreenMode(false));
+
       readerScrollContainer.addEventListener('scroll', handleReaderScroll, { passive: true });
 
-      let pointerDownPos = null;
-      readerScrollContainer.addEventListener('pointerdown', (e) => {
-        pointerDownPos = { x: e.clientX, y: e.clientY };
-      });
-      readerScrollContainer.addEventListener('pointerup', (e) => {
-        if (!pointerDownPos) return;
-        const dx = Math.abs(e.clientX - pointerDownPos.x);
-        const dy = Math.abs(e.clientY - pointerDownPos.y);
-        pointerDownPos = null;
-        if (dx < 8 && dy < 8) {
-          state.hudVisible = !state.hudVisible;
-          updateHudVisibility();
-        }
-      });
-
+      // Wheel: Ctrl/Cmd+Wheel zooms; normal wheel NEVER stops auto-scroll
       readerScrollContainer.addEventListener(
         'wheel',
         (e) => {
           if (e.ctrlKey || e.metaKey) {
             e.preventDefault();
             applyZoom(state.zoom + (e.deltaY < 0 ? 0.15 : -0.15));
-            return;
-          }
-          if (state.autoScroll.active) {
-            stopAutoScroll();
           }
         },
         { passive: false }
       );
 
+      // Pinch-to-zoom; single-finger touch & hold NEVER disables auto-scroll
       let pinchStartDist = null;
       let pinchStartZoom = 1;
       readerScrollContainer.addEventListener(
         'touchstart',
         (e) => {
-          if (state.autoScroll.active && e.touches.length === 1) {
-            stopAutoScroll();
-          }
           if (e.touches.length === 2) {
             const dist = Math.hypot(
               e.touches[0].clientX - e.touches[1].clientX,
@@ -2056,17 +2188,43 @@
       });
 
       readerScrubber.addEventListener('input', (e) => {
-        if (state.autoScroll.active) stopAutoScroll();
         const ratio = Number(e.target.value) / 1000;
         const maxScroll = Math.max(0, readerScrollContainer.scrollHeight - readerScrollContainer.clientHeight);
         readerScrollContainer.scrollTop = ratio * maxScroll;
+      });
+
+      btnPrevUnit.addEventListener('click', () => {
+        const book = state.books.find((b) => b.id === state.activeBookId);
+        if (book) jumpToUnit((book.currentPage || 1) - 1);
+      });
+      btnNextUnit.addEventListener('click', () => {
+        const book = state.books.find((b) => b.id === state.activeBookId);
+        if (book) jumpToUnit((book.currentPage || 1) + 1);
+      });
+
+      btnJumpOpen.addEventListener('click', () => {
+        const book = state.books.find((b) => b.id === state.activeBookId);
+        if (!book) return;
+        const total = book.totalPages || readerStrip.children.length || 1;
+        jumpRange.max = String(total);
+        jumpNumber.max = String(total);
+        jumpRange.value = String(book.currentPage || 1);
+        jumpNumber.value = String(book.currentPage || 1);
+        jumpModal.classList.remove('hidden');
+      });
+      btnJumpClose.addEventListener('click', () => jumpModal.classList.add('hidden'));
+      jumpRange.addEventListener('input', (e) => { jumpNumber.value = e.target.value; });
+      jumpNumber.addEventListener('input', (e) => { jumpRange.value = e.target.value; });
+      btnJumpGo.addEventListener('click', () => {
+        const val = Number(jumpNumber.value) || 1;
+        jumpModal.classList.add('hidden');
+        jumpToUnit(val);
       });
 
       btnAutoscrollToggle.addEventListener('click', toggleAutoScroll);
       autoscrollSpeed.addEventListener('input', (e) => {
         state.autoScroll.speed = Number(e.target.value);
         autoscrollSpeedLabel.textContent = String(state.autoScroll.speed);
-        autoscrollStatusText.textContent = `${state.autoScroll.speed} px/s`;
       });
 
       btnZoomOut.addEventListener('click', () => applyZoom(state.zoom - 0.15));
@@ -2088,10 +2246,13 @@
         }
         if (!state.activeBookId) return;
         if (e.code === 'Escape') {
-          closeReader();
+          if (!jumpModal.classList.contains('hidden')) jumpModal.classList.add('hidden');
+          else closeReader();
         } else if (e.code === 'Space' || e.key === 'a' || e.key === 'A') {
           e.preventDefault();
           toggleAutoScroll();
+        } else if (e.key === 'h' || e.key === 'H') {
+          toggleFullscreenMode();
         } else if (e.key === '+' || e.key === '=') {
           applyZoom(state.zoom + 0.15);
         } else if (e.key === '-') {

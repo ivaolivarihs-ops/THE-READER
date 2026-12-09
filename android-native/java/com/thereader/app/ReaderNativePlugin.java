@@ -14,7 +14,6 @@ import android.util.Base64;
 
 import androidx.activity.result.ActivityResult;
 
-import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -28,6 +27,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
@@ -35,9 +35,9 @@ import java.util.zip.ZipInputStream;
 public class ReaderNativePlugin extends Plugin {
 
     private final ExecutorService pdfExecutor = Executors.newSingleThreadExecutor();
+    private final AtomicLong activeGeneration = new AtomicLong(0);
     private ParcelFileDescriptor activePfd = null;
     private PdfRenderer activeRenderer = null;
-    private String activeUriString = null;
 
     @PluginMethod
     public void pickDocument(PluginCall call) {
@@ -66,7 +66,7 @@ public class ReaderNativePlugin extends Plugin {
             if (takeFlags == 0) takeFlags = Intent.FLAG_GRANT_READ_URI_PERMISSION;
             getContext().getContentResolver().takePersistableUriPermission(uri, takeFlags);
         } catch (SecurityException ignored) {
-            // Some providers do not support persistable permissions; still readable in session.
+            // Provider may not support persistable permissions; still readable in current session.
         }
 
         String name = "Document";
@@ -113,9 +113,9 @@ public class ReaderNativePlugin extends Plugin {
                     call.reject("EMPTY_PDF");
                     return;
                 }
-                String dataUrl = renderSinglePageToDataUrl(renderer, 0, 360, 80);
+                JSObject pageRes = renderSinglePageToResult(renderer, 0, 320, 78);
                 JSObject ret = new JSObject();
-                ret.put("dataUrl", dataUrl);
+                ret.put("dataUrl", pageRes.getString("dataUrl"));
                 ret.put("pageCount", pageCount);
                 call.resolve(ret);
             } catch (SecurityException se) {
@@ -135,6 +135,10 @@ public class ReaderNativePlugin extends Plugin {
         });
     }
 
+    /**
+     * Instant O(1) PDF open: only reads pageCount and page 0 aspect ratio.
+     * Avoids iterating through hundreds of pages upfront on large 1GB-2GB PDFs.
+     */
     @PluginMethod
     public void openPdf(PluginCall call) {
         String uriStr = call.getString("uri");
@@ -142,8 +146,13 @@ public class ReaderNativePlugin extends Plugin {
             call.reject("MISSING_URI");
             return;
         }
+        final long gen = activeGeneration.incrementAndGet();
         pdfExecutor.execute(() -> {
             closeActivePdfInternal();
+            if (gen != activeGeneration.get()) {
+                call.reject("CANCELLED");
+                return;
+            }
             try {
                 Uri uri = Uri.parse(uriStr);
                 activePfd = getContext().getContentResolver().openFileDescriptor(uri, "r");
@@ -152,20 +161,20 @@ public class ReaderNativePlugin extends Plugin {
                     return;
                 }
                 activeRenderer = new PdfRenderer(activePfd);
-                activeUriString = uriStr;
                 int count = activeRenderer.getPageCount();
-                JSArray pages = new JSArray();
-                for (int i = 0; i < count; i++) {
-                    PdfRenderer.Page page = activeRenderer.openPage(i);
-                    JSObject dim = new JSObject();
-                    dim.put("w", page.getWidth());
-                    dim.put("h", page.getHeight());
-                    pages.put(dim);
-                    page.close();
+                int defaultW = 800;
+                int defaultH = 1200;
+                if (count > 0) {
+                    PdfRenderer.Page first = activeRenderer.openPage(0);
+                    defaultW = first.getWidth();
+                    defaultH = first.getHeight();
+                    first.close();
                 }
                 JSObject ret = new JSObject();
                 ret.put("pageCount", count);
-                ret.put("pages", pages);
+                ret.put("defaultWidth", defaultW);
+                ret.put("defaultHeight", defaultH);
+                ret.put("generation", gen);
                 call.resolve(ret);
             } catch (SecurityException se) {
                 closeActivePdfInternal();
@@ -181,15 +190,28 @@ public class ReaderNativePlugin extends Plugin {
     }
 
     @PluginMethod
+    public void cancelPendingRenders(PluginCall call) {
+        long gen = activeGeneration.incrementAndGet();
+        JSObject ret = new JSObject();
+        ret.put("generation", gen);
+        call.resolve(ret);
+    }
+
+    @PluginMethod
     public void renderPdfPage(PluginCall call) {
         Integer pageIndex = call.getInt("pageIndex", 0);
-        Integer targetWidth = call.getInt("targetWidth", 900);
+        Integer targetWidth = call.getInt("targetWidth", 860);
+        Long reqGen = call.getLong("generation");
         if (pageIndex == null) pageIndex = 0;
-        if (targetWidth == null) targetWidth = 900;
+        if (targetWidth == null) targetWidth = 860;
         final int idx = pageIndex;
-        final int reqWidth = Math.max(320, Math.min(1440, targetWidth));
+        final int reqWidth = Math.max(320, Math.min(1200, targetWidth));
 
         pdfExecutor.execute(() -> {
+            if (reqGen != null && reqGen != activeGeneration.get()) {
+                call.reject("CANCELLED");
+                return;
+            }
             if (activeRenderer == null) {
                 call.reject("PDF_NOT_OPEN");
                 return;
@@ -199,11 +221,9 @@ public class ReaderNativePlugin extends Plugin {
                 return;
             }
             try {
-                String dataUrl = renderSinglePageToDataUrl(activeRenderer, idx, reqWidth, 88);
-                JSObject ret = new JSObject();
-                ret.put("dataUrl", dataUrl);
-                ret.put("pageIndex", idx);
-                call.resolve(ret);
+                JSObject res = renderSinglePageToResult(activeRenderer, idx, reqWidth, 85);
+                res.put("pageIndex", idx);
+                call.resolve(res);
             } catch (OutOfMemoryError oom) {
                 System.gc();
                 call.reject("OUT_OF_MEMORY");
@@ -215,6 +235,7 @@ public class ReaderNativePlugin extends Plugin {
 
     @PluginMethod
     public void closePdf(PluginCall call) {
+        activeGeneration.incrementAndGet();
         pdfExecutor.execute(() -> {
             closeActivePdfInternal();
             call.resolve();
@@ -264,24 +285,30 @@ public class ReaderNativePlugin extends Plugin {
         });
     }
 
-    private String renderSinglePageToDataUrl(PdfRenderer renderer, int pageIndex, int reqWidth, int quality) {
+    private JSObject renderSinglePageToResult(PdfRenderer renderer, int pageIndex, int reqWidth, int quality) {
         PdfRenderer.Page page = renderer.openPage(pageIndex);
         Bitmap bitmap = null;
         try {
-            float scale = reqWidth / (float) Math.max(1, page.getWidth());
-            int w = Math.max(1, Math.round(page.getWidth() * scale));
-            int h = Math.max(1, Math.round(page.getHeight() * scale));
-            if (h > 3200) {
-                float clampScale = 3200f / h;
+            int origW = Math.max(1, page.getWidth());
+            int origH = Math.max(1, page.getHeight());
+            float scale = reqWidth / (float) origW;
+            int w = Math.max(1, Math.round(origW * scale));
+            int h = Math.max(1, Math.round(origH * scale));
+            if (h > 2400) {
+                float clampScale = 2400f / h;
                 w = Math.max(1, Math.round(w * clampScale));
-                h = 3200;
+                h = 2400;
             }
             bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
             bitmap.eraseColor(Color.WHITE);
             page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
             ByteArrayOutputStream baos = new ByteArrayOutputStream();
             bitmap.compress(Bitmap.CompressFormat.JPEG, quality, baos);
-            return "data:image/jpeg;base64," + Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP);
+            JSObject res = new JSObject();
+            res.put("dataUrl", "data:image/jpeg;base64," + Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP));
+            res.put("width", origW);
+            res.put("height", origH);
+            return res;
         } finally {
             if (bitmap != null && !bitmap.isRecycled()) {
                 bitmap.recycle();
@@ -299,11 +326,11 @@ public class ReaderNativePlugin extends Plugin {
             try { activePfd.close(); } catch (Exception ignored) {}
             activePfd = null;
         }
-        activeUriString = null;
     }
 
     @Override
     protected void handleOnDestroy() {
+        activeGeneration.incrementAndGet();
         closeActivePdfInternal();
         pdfExecutor.shutdownNow();
         super.handleOnDestroy();
